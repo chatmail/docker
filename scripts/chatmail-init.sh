@@ -60,6 +60,14 @@ if [ "$(stat -c %U /home/vmail 2>/dev/null)" != "vmail" ]; then
     chown -R vmail:vmail /home/vmail
 fi
 
+# A queue kept from an older image or a bind mount may carry other postfix UIDs.
+# Postfix creates missing queue directories itself on start.
+if [ -d /var/spool/postfix/maildrop ] \
+    && [ "$(stat -c %U /var/spool/postfix/maildrop)" != "postfix" ]; then
+    echo "[INFO] Fixing /var/spool/postfix ownership"
+    postfix set-permissions
+fi
+
 # --- Deploy fingerprint: skip cmdeploy run if nothing changed ---
 # On restart with identical image+config, systemd already brings up all
 # enabled services only configure+activate are needed here.

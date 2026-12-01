@@ -13,6 +13,7 @@ services:
       # - ./data/certs:/var/lib/acme
 
       # - ./data/mail:/home/vmail
+      # - ./data/postfix-spool:/var/spool/postfix
       ## Or mount from an existing bare-metal install.
       ## Service user UIDs differ between native and Docker installs. On first
       ## start the container fixes /etc/dkimkeys and /home/vmail ownership
