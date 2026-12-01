@@ -210,6 +210,19 @@ For full control over chatmail settings beyond just `MAIL_DOMAIN`:
    docker compose down && docker compose up -d
    ```
 
+### What survives a restart
+
+On every start, the container compares the image version and a hash of
+`chatmail.ini` with the last successful deploy.
+If both match, it skips `cmdeploy` and starts the services as they are,
+so changes made inside the container, for example with `postconf`, survive a restart.
+
+A new image, a changed `chatmail.ini`, or `docker compose up --force-recreate`
+makes the container render `/etc/postfix`, `/etc/dovecot` and `/etc/nginx`
+from the templates again, and changes made inside the container are lost.
+Only the volumes keep their content.
+Thus, put lasting changes into `chatmail.ini`.
+
 ### External TLS certificates
 
 If TLS certificates are managed outside the container (e.g., by certbot, acmetool, or Traefik
