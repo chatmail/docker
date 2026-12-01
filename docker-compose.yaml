@@ -48,8 +48,10 @@ services:
       - mail:/home/vmail
       - dkim:/etc/dkimkeys
       - certs:/var/lib/acme
+      - postfix-spool:/var/spool/postfix
 
 volumes:
   mail:
   dkim:
   certs:
+  postfix-spool:
