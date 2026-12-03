@@ -7,7 +7,7 @@ ConditionPathExists=/chatmail-init.sh
 Type=oneshot
 ExecStart=/bin/bash /chatmail-init.sh
 RemainAfterExit=true
-WorkingDirectory=/opt/chatmail
+WorkingDirectory=-/opt/chatmail
 PassEnvironment=<envs_list>
 
 [Install]
