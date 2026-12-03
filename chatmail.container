@@ -1,0 +1,34 @@
+# Podman quadlet for the chatmail relay
+
+[Unit]
+Description=chatmail relay container
+Wants=network-online.target
+After=network-online.target
+
+[Container]
+Image=ghcr.io/chatmail/docker:main
+ContainerName=chatmail
+AutoUpdate=registry
+Network=host
+# Sets MAIL_DOMAIN and optionally ACME_EMAIL, in the format of env.example.
+EnvironmentFile=/etc/containers/systemd/chatmail.env
+Volume=chatmail-mail:/home/vmail
+Volume=chatmail-dkim:/etc/dkimkeys
+Volume=chatmail-certs:/var/lib/acme
+Volume=chatmail-postfix-spool:/var/spool/postfix
+# The image declares /sys/fs/cgroup as a volume, which must not hide the cgroup mount.
+# --systemd=always sets up the cgroup and tmpfs mounts that docker-compose.yaml declares.
+# --tty allows journald to log to /dev/console
+PodmanArgs=--systemd=always --image-volume=ignore --tty
+HealthCmd=/healthcheck.sh
+HealthInterval=10s
+HealthStartPeriod=180s
+HealthTimeout=10s
+HealthRetries=3
+
+[Service]
+Restart=always
+TimeoutStartSec=900
+
+[Install]
+WantedBy=multi-user.target

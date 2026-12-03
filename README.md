@@ -232,6 +232,54 @@ in `docker-compose.override.yaml`.
 Changed certificates are picked up automatically via inotify. See the examples in
 `docker-compose.override.yaml.example` for details.
 
+## Running with Podman
+
+The image also runs under [Podman](https://podman.io/) as a systemd service,
+described by a [quadlet](https://docs.podman.io/en/latest/markdown/podman-systemd.unit.5.html) file (Debian >= 13).
+Docker and Docker Compose are NOT needed then; the kernel parameters and DNS records above still apply.
+
+1. Install Podman:
+
+   ```bash
+   apt install podman
+   ```
+
+2. Download the quadlet file and set your domain:
+
+   ```bash
+   cd /etc/containers/systemd
+   wget https://raw.githubusercontent.com/chatmail/docker/main/chatmail.container
+   echo 'MAIL_DOMAIN=chat.example.org' > chatmail.env
+   ```
+
+   Optionally add a contact address for Let's Encrypt renewal notices:
+
+   ```bash
+   echo 'ACME_EMAIL=admin@example.org' >> chatmail.env
+   ```
+
+   Named volumes, such as `chatmail-mail`, keep their data across image updates.
+   To keep data in host directories instead, edit `chatmail.container` and use a path as the source, e.g., as `Volume=/srv/chatmail/mail:/home/vmail`.
+   Podman does not create host directories, so they must exist before the start.
+
+3. Load the unit and start it:
+
+   ```bash
+   systemctl daemon-reload
+   systemctl start chatmail
+   journalctl -fu chatmail   # view logs
+   ```
+
+   Quadlet generates `chatmail.service` from the file, and the `[Install]` section starts it on boot.
+
+Replace `docker` with `podman` in the commands of [Testing and finishing](#testing-and-finishing),
+such as `podman exec chatmail cmdeploy status --ssh-host @local`.
+
+`AutoUpdate=registry` lets `podman-auto-update.timer` pull a newer image daily and restart the service.
+When the restarted service fails, Podman rolls back to the previous image.
+Enable the timer with `systemctl enable --now podman-auto-update.timer`,
+and check for updates without applying them with `podman auto-update --dry-run`.
+
 ## Migrating from a bare-metal install
 
 If you have an existing bare-metal chatmail installation and want to switch to Docker:
