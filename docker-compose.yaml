@@ -1,6 +1,7 @@
 # Base compose file — do not edit. Put customizations (data paths, extra
 # volumes, env overrides) in docker-compose.override.yaml instead.
 # See docker-compose.override.yaml.example in this directory for a starting point.
+# Keep volumes and environment in sync with chatmail.container.
 #
 # Security notes: this container uses 
 #  - network_mode:host chatmail needs many ports (25, 53, 80, 143, 443, 465,
