@@ -1,11 +1,11 @@
 # Clean up old Docker images from GHCR.
 #
 # Triggers:
-#   1. Weekly schedule -- prune untagged manifests, keep 20 most recent
-#   2. Branch delete -- remove images tagged with that branch name
-#   3. Manual -- workflow_dispatch for ad-hoc cleanup
+#   1. Weekly schedule: delete untagged images, keep the 30 newest sha and branch tags
+#   2. Branch delete: remove images tagged with that branch name
+#   3. Manual: workflow_dispatch for ad-hoc cleanup
 #
-# Requires: packages:write permission (for delete-package-versions)
+# Requires: packages:write permission
 
 name: Clean up GHCR images
 
@@ -19,37 +19,21 @@ env:
   PACKAGE_NAME: docker
 
 jobs:
-  prune-untagged:
-    name: Prune untagged images
+  prune:
+    name: Prune old images
     runs-on: ubuntu-latest
     if: github.event_name != 'delete'
     permissions:
       packages: write
     steps:
-      - name: Delete untagged versions
-        continue-on-error: true
-        uses: actions/delete-package-versions@e5bc658cc4c965c472efe991f8beea3981499c55 # v5
+      - name: Delete untagged and old tagged versions
+        uses: dataaxiom/ghcr-cleanup-action@ac45a8c04b1eb4b27974ca79a0a74f344c93664b # v1.3.0
         with:
-          package-name: ${{ env.PACKAGE_NAME }}
-          package-type: container
-          delete-only-untagged-versions: true
-          min-versions-to-keep: 20
-
-  prune-old-sha:
-    name: Prune old SHA tags
-    runs-on: ubuntu-latest
-    needs: prune-untagged
-    if: github.event_name != 'delete'
-    permissions:
-      packages: write
-    steps:
-      - name: Delete old SHA-tagged versions
-        uses: actions/delete-package-versions@e5bc658cc4c965c472efe991f8beea3981499c55 # v5
-        with:
-          package-name: ${{ env.PACKAGE_NAME }}
-          package-type: container
-          min-versions-to-keep: 30
-          ignore-versions: '^(main|latest|\d+\.\d+|\d+\.\d+\.\d+)$'
+          package: ${{ env.PACKAGE_NAME }}
+          delete-untagged: true
+          keep-n-tagged: 30
+          exclude-tags: '^(main|latest|cmrelay|(cmrelay-)?\d+\.\d+(\.\d+)?)$'
+          use-regex: true
 
   cleanup-branch:
     name: Clean up branch images
