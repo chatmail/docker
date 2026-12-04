@@ -54,8 +54,8 @@ jobs:
         include:
           - debian_version: 12
             distro_suffix: ""
-          # - debian_version: 13
-          #   distro_suffix: "-trixie"
+          - debian_version: 13
+            distro_suffix: "-trixie"
     outputs:
       relay_sha_short: ${{ steps.meta.outputs.relay_sha_short }}
       relay_ref: ${{ steps.meta.outputs.relay_ref }}
@@ -71,7 +71,8 @@ jobs:
           INPUT_REF: ${{ github.event.inputs.relay_ref }}
           INPUT_SHA: ${{ github.event.inputs.relay_sha }}
         run: |
-          REF="${PAYLOAD_REF:-${INPUT_REF:-main}}"
+          # TODO: default back to main once chatmail/relay#1002 (Debian 13 dovecot) is merged
+          REF="${PAYLOAD_REF:-${INPUT_REF:-j4n/dovecot-multidist}}"
           SHA="${PAYLOAD_SHA:-${INPUT_SHA:-}}"
           echo "ref=${REF}" >> "$GITHUB_OUTPUT"
           echo "sha=${SHA}" >> "$GITHUB_OUTPUT"
@@ -234,10 +235,10 @@ jobs:
     needs: build
     permissions: {}
     # TODO: revert to @main once cmlxc docker support is merged
-    uses: chatmail/cmlxc/.github/workflows/lxc-test.yml@j4n/docker-driver
+    uses: chatmail/cmlxc/.github/workflows/lxc-test.yml@fd72725995da229e8ce399a9d936ebd148675ef7 # j4n/docker-driver
     with:
       # TODO: revert to main once cmlxc docker support is merged
-      cmlxc_version: j4n/docker-driver
+      cmlxc_version: fd72725995da229e8ce399a9d936ebd148675ef7
       cmlxc_commands: |
         # Docker-in-LXC needs systemd unconfined to reach its cgroup socket.
         sudo systemctl stop apparmor || true
@@ -246,19 +247,19 @@ jobs:
         cmlxc docker deploy dock0 --source ghcr:sha-${{ needs.build.outputs.relay_sha_short }}
         cmlxc test-cmdeploy dock0
 
-  # test_trixie:
-  #   name: Integration test (trixie)
-  #   needs: build
-  #   permissions: {}
-  #   # TODO: revert to @main once cmlxc docker support is merged
-  #   uses: chatmail/cmlxc/.github/workflows/lxc-test.yml@j4n/docker-driver
-  #   with:
-  #     # TODO: revert to main once cmlxc docker support is merged
-  #     cmlxc_version: j4n/docker-driver
-  #     cmlxc_commands: |
-  #       # Docker-in-LXC needs systemd unconfined to reach its cgroup socket.
-  #       sudo systemctl stop apparmor || true
-  #       sudo apparmor_parser -R /etc/apparmor.d/* 2>/dev/null || true
-  #       cmlxc init
-  #       cmlxc docker deploy dock0 --source ghcr:sha-${{ needs.build.outputs.relay_sha_short }}-trixie
-  #       cmlxc test-cmdeploy dock0
+  test_trixie:
+    name: Integration test (trixie)
+    needs: build
+    permissions: {}
+    # TODO: revert to @main once cmlxc docker support is merged
+    uses: chatmail/cmlxc/.github/workflows/lxc-test.yml@fd72725995da229e8ce399a9d936ebd148675ef7 # j4n/docker-driver
+    with:
+      # TODO: revert to main once cmlxc docker support is merged
+      cmlxc_version: fd72725995da229e8ce399a9d936ebd148675ef7
+      cmlxc_commands: |
+        # Docker-in-LXC needs systemd unconfined to reach its cgroup socket.
+        sudo systemctl stop apparmor || true
+        sudo apparmor_parser -R /etc/apparmor.d/* 2>/dev/null || true
+        cmlxc init
+        cmlxc docker deploy dock0 --source ghcr:sha-${{ needs.build.outputs.relay_sha_short }}-trixie
+        cmlxc test-cmdeploy dock0
