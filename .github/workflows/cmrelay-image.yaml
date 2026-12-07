@@ -89,9 +89,9 @@ jobs:
     needs: build
     if: needs.build.outputs.push == 'true'
     permissions: {}
-    uses: chatmail/cmlxc/.github/workflows/lxc-test.yml@6b493b151c14de242b6a38ee1509776fad489168 # j4n/docker-cmrelay
+    uses: chatmail/cmlxc/.github/workflows/lxc-test.yml@60510b588555e87622a4ad279094e0295aea3024 # j4n/docker-cmrelay
     with:
-      cmlxc_version: 6b493b151c14de242b6a38ee1509776fad489168
+      cmlxc_version: 60510b588555e87622a4ad279094e0295aea3024
       cmlxc_commands: |
         # Docker-in-LXC needs systemd unconfined to reach its cgroup socket.
         sudo systemctl stop apparmor || true
