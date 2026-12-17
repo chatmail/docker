@@ -4,7 +4,7 @@
 
 set -euo pipefail
 
-core_services="dovecot postfix nginx filtermail filtermail-incoming opendkim unbound doveauth chatmail-metadata"
+core_services="dovecot postfix nginx filtermail filtermail-incoming filtermail-transport unbound doveauth chatmail-metadata"
 optional_services="iroh-relay turnserver mtail"
 
 if [ $# -gt 0 ]; then

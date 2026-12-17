@@ -10,14 +10,6 @@ if [ -z "$MAIL_DOMAIN" ]; then
     exit 1
 fi
 
-# Generate DKIM keys if not mounted
-if [ ! -f /etc/dkimkeys/opendkim.private ]; then
-    /usr/sbin/opendkim-genkey -D /etc/dkimkeys -d "$MAIL_DOMAIN" -s opendkim
-fi
-# Fix owner for bind-mounted keys (host opendkim UID may differ from container).
-chown -R opendkim /etc/dkimkeys
-echo "[INFO] Fixing /etc/dkimkeys ownership"
-
 # Create chatmail.ini, skip if mounted
 mkdir -p "$(dirname "$CHATMAIL_INI")"
 if [ ! -f "$CHATMAIL_INI" ]; then
