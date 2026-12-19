@@ -1,6 +1,6 @@
-# Build, push and test the cmrelay image (ghcr.io/chatmail/docker:cmrelay).
+# Build, push and test the cmrelay image (ghcr.io/chatmail/docker).
 #
-# Tags: cmrelay-sha-<docker-7char> always; cmrelay-<version> and cmrelay on main
+# Tags: cmrelay-sha-<docker-7char> always; main, cmrelay-<version> and cmrelay on main
 # Fork PRs build without pushing or testing.
 
 name: Build and test cmrelay image
@@ -10,7 +10,7 @@ on:
     branches: [main]
   pull_request:
     paths:
-      - 'cmrelay.dockerfile'
+      - 'Dockerfile'
       - 'scripts/**'
       - '.github/workflows/cmrelay-image.yaml'
   workflow_dispatch:
@@ -45,8 +45,8 @@ jobs:
           TAG="cmrelay-sha-${SHA::7}"
           TAGS="${IMAGE}:${TAG}"
           if [ "$ON_MAIN" = true ]; then
-            VERSION=$(sed -n 's/^ARG CMRELAY_VERSION=//p' cmrelay.dockerfile)
-            TAGS="${TAGS}"$'\n'"${IMAGE}:cmrelay-${VERSION}"$'\n'"${IMAGE}:cmrelay"
+            VERSION=$(sed -n 's/^ARG CMRELAY_VERSION=//p' Dockerfile)
+            TAGS="${TAGS}"$'\n'"${IMAGE}:main"$'\n'"${IMAGE}:cmrelay-${VERSION}"$'\n'"${IMAGE}:cmrelay"
           fi
           {
             echo "tag=${TAG}"
@@ -74,7 +74,6 @@ jobs:
         uses: docker/build-push-action@bcafcacb16a39f128d818304e6c9c0c18556b85f # v7
         with:
           context: .
-          file: cmrelay.dockerfile
           platforms: linux/amd64,linux/arm64
           push: ${{ steps.meta.outputs.push == 'true' }}
           tags: ${{ steps.meta.outputs.tags }}
