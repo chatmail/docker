@@ -1,19 +1,21 @@
 #!/bin/bash
 
 set -euo pipefail
-export CHATMAIL_INI="${CHATMAIL_INI:-/etc/chatmail/chatmail.ini}"
+# /opt/cmrelay/chatmail.ini links here, and a mount on either path lands here.
+CHATMAIL_INI=/etc/chatmail/chatmail.ini
 
-CMDEPLOY=/opt/cmdeploy/bin/cmdeploy
-
-if [ -z "$MAIL_DOMAIN" ]; then
+if [ -z "${MAIL_DOMAIN:-}" ]; then
     echo "[ERROR] Environment variable 'MAIL_DOMAIN' must be set!" >&2
     exit 1
 fi
 
-# Create chatmail.ini, skip if mounted
-mkdir -p "$(dirname "$CHATMAIL_INI")"
+# cmrelay seeds its own pages when www-src is missing, so link only a mounted source.
+if [ -d /opt/chatmail-www/src ]; then
+    ln -sfn /opt/chatmail-www/src /opt/cmrelay/www-src
+fi
+
 if [ ! -f "$CHATMAIL_INI" ]; then
-    $CMDEPLOY init --config "$CHATMAIL_INI" "$MAIL_DOMAIN"
+    cmrelay init "$MAIL_DOMAIN"
 fi
 
 # Auto-detect IPv6: if the host has no IPv6 connectivity, set disable_ipv6
@@ -40,58 +42,25 @@ if [ -n "${ACME_EMAIL:-}" ]; then
     fi
 fi
 
-# Ensure mailboxes directory exists (chatmail-metadata needs it at startup,
-# but Dovecot only creates it on first mail delivery)
-mkdir -p "/home/vmail/mail/${MAIL_DOMAIN}"
-chown vmail:vmail "/home/vmail/mail/${MAIL_DOMAIN}"
-
-# Fix ownership for bind-mounted mail store (host vmail UID may differ from container).
+# Data from a bare-metal host carries its own UIDs; the image pins those of the cmdeploy image.
 # Only recurse when the top-level dir is mis-owned, can be slow on large mailstores.
-if [ "$(stat -c %U /home/vmail 2>/dev/null)" != "vmail" ]; then
+if [ -d /home/vmail ] && [ "$(stat -c %U /home/vmail)" != vmail ]; then
     echo "[INFO] Fixing /home/vmail ownership"
     chown -R vmail:vmail /home/vmail
 fi
 
-# A queue kept from an older image or a bind mount may carry other postfix UIDs.
-# Postfix creates missing queue directories itself on start.
-if [ -d /var/spool/postfix/maildrop ] \
-    && [ "$(stat -c %U /var/spool/postfix/maildrop)" != "postfix" ]; then
-    echo "[INFO] Fixing /var/spool/postfix ownership"
-    postfix set-permissions
+# Skip DNS check for IP addresses and underscore domains (cmlxc local domains)
+SKIP_DNS=""
+if [[ "$MAIL_DOMAIN" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]] \
+    || [[ "$MAIL_DOMAIN" =~ : ]] \
+    || [[ "$MAIL_DOMAIN" =~ _ ]]; then
+    SKIP_DNS="--skip-dns-check"
 fi
 
-# --- Deploy fingerprint: skip cmdeploy run if nothing changed ---
-# On restart with identical image+config, systemd already brings up all
-# enabled services only configure+activate are needed here.
-IMAGE_VERSION_FILE="/etc/chatmail-image-version"
-FINGERPRINT_FILE="/etc/chatmail/.deploy-fingerprint"
-image_ver="none"
-[ -f "$IMAGE_VERSION_FILE" ] && image_ver=$(cat "$IMAGE_VERSION_FILE")
-config_hash=$(sha256sum "$CHATMAIL_INI" | cut -c1-16)
-current_fp="${image_ver}:${config_hash}"
+# Docker and Podman bind-mount resolv.conf, so cmrelay's rename onto it fails with EBUSY; writing it in place first makes cmrelay leave it alone.
+printf 'nameserver 127.0.0.1\nnameserver 9.9.9.9\n' > /etc/resolv.conf
 
-# CMDEPLOY_STAGES non-empty in env = operator override -> always run.
-# Otherwise, if fingerprint matches the last successful deploy, skip.
-if [ -z "${CMDEPLOY_STAGES:-}" ] \
-    && [ -f "$FINGERPRINT_FILE" ] \
-    && [ "$(cat "$FINGERPRINT_FILE")" = "$current_fp" ]; then
-    echo "[INFO] No changes detected ($current_fp), skipping deploy."
-else
-    export CMDEPLOY_STAGES="${CMDEPLOY_STAGES:-configure,activate}"
-
-    # Skip DNS check for IP addresses and underscore domains (cmlxc local domains)
-    SKIP_DNS=""
-    if [[ "$MAIL_DOMAIN" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]] \
-        || [[ "$MAIL_DOMAIN" =~ : ]] \
-        || [[ "$MAIL_DOMAIN" =~ _ ]]; then
-        SKIP_DNS="--skip-dns-check"
-    fi
-    $CMDEPLOY run --config "$CHATMAIL_INI" --ssh-host @local $SKIP_DNS
-
-    # Restore the build-time hash
-    cp /etc/chatmail-image-version /etc/chatmail-version
-    echo "$current_fp" > "$FINGERPRINT_FILE"
-fi
+cmrelay deploy -y $SKIP_DNS
 
 # Signal success to Docker healthcheck
 touch /run/chatmail-init.done

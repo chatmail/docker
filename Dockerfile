@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-# Chatmail relay from a signed cmrelay release; build context is this repository.
+# Chatmail relay from a signed cmrelay release.
 # To bump: set the version, both sha256 values, and RELAY_COMMIT and MTAIL_VERSION from the
 # release's pins.json, after checking both files with the release's signature check.
 ARG CMRELAY_VERSION=0.9.0
@@ -90,11 +90,10 @@ LABEL org.opencontainers.image.revision=$RELAY_COMMIT
 LABEL org.opencontainers.image.source="https://github.com/chatmail/relay"
 LABEL com.chatmail.cmrelay.version=$CMRELAY_VERSION
 
-COPY scripts/cmrelay-init.service /lib/systemd/system/chatmail-init.service
+COPY scripts/chatmail-init.service /lib/systemd/system/
 RUN ln -s /lib/systemd/system/chatmail-init.service /etc/systemd/system/multi-user.target.wants/
 
-COPY --chmod=555 scripts/cmrelay-init.sh /chatmail-init.sh
-COPY --chmod=555 scripts/cmrelay-healthcheck.sh /healthcheck.sh
+COPY --chmod=555 scripts/chatmail-init.sh scripts/healthcheck.sh /
 COPY --chmod=555 scripts/get_service_logs.sh /usr/local/sbin/get-service-logs
 
 HEALTHCHECK --interval=10s --start-period=180s --timeout=10s --retries=3 \

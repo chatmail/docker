@@ -13,14 +13,7 @@
 
 services:
   chatmail:
-    build:
-      context: ../
-      dockerfile: docker/chatmail_relay.dockerfile
-      args:
-        GIT_HASH: ${GIT_HASH:-unknown}
-        SOURCE_REF: ${SOURCE_REF:-}
-        SOURCE_URL: ${SOURCE_URL:-https://github.com/chatmail/relay.git}
-        BUILD_DATE: ${BUILD_DATE:-}
+    build: .
     image: ${CHATMAIL_IMAGE:-ghcr.io/chatmail/docker:main}
     restart: unless-stopped
     container_name: chatmail
